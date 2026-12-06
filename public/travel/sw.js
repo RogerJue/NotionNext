@@ -1,27 +1,16 @@
 /* 离线缓存：联网时优先取最新内容，断网时回落到缓存。
    地图瓦片（跨域）不缓存，交给浏览器。 */
-var CACHE = 'travel-journal-v2';
+var CACHE = 'travel-journal-v3';
 
 var ASSETS = [
   './',
-  'index.html',
   'manifest.webmanifest',
   'assets/css/app.css',
   'assets/js/app.js',
   'assets/js/data.js',
   'assets/vendor/leaflet/leaflet.js',
   'assets/vendor/leaflet/leaflet.css',
-  'assets/img/hero.jpg',
-  'assets/img/photo-dali-street.jpg',
-  'assets/img/photo-erhai-houses.jpg',
-  'assets/img/photo-erhai-lake.jpg',
-  'assets/img/photo-lijiang-roofs.jpg',
-  'assets/img/photo-lijiang-dawn.jpg',
-  'assets/img/photo-snow.jpg',
-  'assets/img/photo-blue-moon.jpg',
-  'assets/img/photo-snow-forest.jpg',
-  'assets/img/photo-dali-lanterns.jpg',
-  'assets/img/photo-cafe.jpg',
+  'assets/vendor/leaflet/images/marker-icon.png',
   'assets/img/icon-180.png',
   'assets/img/icon-192.png',
   'assets/img/icon-512.png',
@@ -65,7 +54,7 @@ self.addEventListener('fetch', function (event) {
     }).catch(function () {
       return caches.match(req).then(function (hit) {
         if (hit) return hit;
-        if (req.mode === 'navigate') return caches.match('index.html');
+        if (req.mode === 'navigate') return caches.match('./');
         return new Response('', { status: 404, statusText: 'offline' });
       });
     })
