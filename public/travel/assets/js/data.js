@@ -1,4 +1,4 @@
-/* 由 Notion 生成 · build 60e562eb34 */
+/* 由 Notion 生成 · build 4c5c010a20 */
 window.TRIP = {
   "meta": {
     "kicker": "TRAVEL LOG · 2027",
@@ -281,9 +281,5 @@ window.TRIP = {
   "credits": {
     "note": "由 Notion 生成 · 照片来自你的 Notion 相册",
     "photographers": ""
-  },
-  "_debug": {
-    "tripPageId": "42e3ed7d-f6c3-8172-b90a-e563e0b665ab",
-    "generatedAt": "2026-12-06T18:00:13.043Z"
   }
 };
