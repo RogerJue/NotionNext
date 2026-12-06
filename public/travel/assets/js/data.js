@@ -1,4 +1,4 @@
-/* 由 Notion 生成：2026/12/7 01:44:54 */
+/* 由 Notion 生成：2026/12/7 01:58:56 */
 window.TRIP = {
   "meta": {
     "kicker": "TRAVEL LOG · 2027",
@@ -28,7 +28,7 @@ window.TRIP = {
         "label": "人均 ¥"
       }
     ],
-    "updatedAt": "2026-12-06T17:44:54.314Z",
+    "updatedAt": "2026-12-06T17:58:56.604Z",
     "source": "notion"
   },
   "days": [
@@ -285,6 +285,6 @@ window.TRIP = {
   },
   "_debug": {
     "tripPageId": "42e3ed7d-f6c3-8172-b90a-e563e0b665ab",
-    "generatedAt": "2026-12-06T17:44:54.314Z"
+    "generatedAt": "2026-12-06T17:58:56.604Z"
   }
 };
