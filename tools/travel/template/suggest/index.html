@@ -29,8 +29,8 @@
     h1 { font: 600 30px/1.35 var(--serif); letter-spacing: 0.04em; margin: 10px 0 8px; }
     .sub { color: var(--ink-2); font-size: 13.5px; line-height: 1.8; margin: 0 0 24px; }
     form { background: var(--paper-2); border: 1px solid var(--line); border-radius: 20px; padding: 20px 18px; }
-    label { display: block; margin-bottom: 15px; }
-    label > span { display: block; font-size: 11px; letter-spacing: 0.1em; color: var(--ink-3); margin-bottom: 6px; }
+    label, .field { display: block; margin-bottom: 15px; }
+    label > span, .field > span { display: block; font-size: 11px; letter-spacing: 0.1em; color: var(--ink-3); margin-bottom: 6px; }
     input, select, textarea {
       width: 100%; padding: 11px 12px; border-radius: 11px; border: 1px solid var(--line);
       background: #fff; color: var(--ink); font: inherit; font-size: 14px; outline: none;
@@ -129,13 +129,13 @@
         <input id="note" type="text" maxlength="80" placeholder="为什么值得去">
       </label>
 
-      <label>
+      <div class="field">
         <span>地址 / 地图链接</span>
         <div class="field-row">
           <input id="address" type="text" maxlength="300" placeholder="地址，或粘贴高德/Google/Apple 地图链接">
           <a id="openMap" class="mini" href="https://uri.amap.com/" target="_blank" rel="noopener">打开地图</a>
         </div>
-      </label>
+      </div>
       <p class="hint">可以直接粘贴地图链接，能自动提取坐标；链接里没有坐标也能提交，主人再补。</p>
 
       <label>
