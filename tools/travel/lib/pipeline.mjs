@@ -1,4 +1,4 @@
-﻿/* 从 Notion 读取 → 处理图片 / 坐标 → 生成静态页 → 发布到站点 */
+/* 从 Notion 读取 → 处理图片 / 坐标 → 生成静态页 → 发布到站点 */
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import crypto from 'node:crypto'
@@ -113,6 +113,8 @@ async function readStops(client, ids, days, warnings) {
       continue
     }
     const typeName = readSelect(page, '类型')
+    const status = readSelect(page, '状态')
+    if (status === '待审核' || status === '已拒绝') continue
     let type = TYPE_MAP[typeName]
     if (!type && typeName) {
       const key = Object.keys(TYPE_MAP).find(name => typeName.includes(name))
@@ -546,6 +548,7 @@ const TEMPLATE_FILES = [
   'index.html',
   'manifest.webmanifest',
   'sw.js',
+  'suggest/index.html',
   'assets/css/app.css',
   'assets/js/app.js',
   'assets/img/icon-180.png',
