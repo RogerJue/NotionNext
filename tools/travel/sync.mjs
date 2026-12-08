@@ -113,6 +113,16 @@ async function main() {
   })
 
   log(`生成完成：${result.stats.days} 天 / ${result.stats.spots} 个地点 / ${result.stats.photos} 张图`)
+  for (const warning of (result.warnings || []).slice(0, 5)) log(`警告：${warning}`)
+
+  const allSpots = result.data.days.flatMap(day => day.spots || [])
+  const withCoords = allSpots.filter(spot => typeof spot.lat === 'number' && typeof spot.lng === 'number').length
+  if (!dryRun && allSpots.length > 0 && withCoords === 0) {
+    log(`错误：${allSpots.length} 个地点全都没有坐标，停止发布，保留线上旧版本。`)
+    log('请检查高德 Key、IP 白名单/额度，或在 Notion 里填「坐标」。')
+    process.exitCode = 1
+    return
+  }
 
   if (dryRun) {
     log(`dry-run：输出在 ${path.join(BUILD_DIR, 'site')}，未改动仓库`)

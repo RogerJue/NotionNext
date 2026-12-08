@@ -65,23 +65,34 @@ export async function geocode({ key, baseUrl = 'https://restapi.amap.com', addre
   const query = new URLSearchParams({ key, address, output: 'JSON' })
   if (city) query.set('city', city)
   const url = `${baseUrl.replace(/\/+$/u, '')}/v3/geocode/geo?${query}`
-  const response = await fetch(url, { signal: AbortSignal.timeout(15000) })
-  if (!response.ok) throw new AmapError(`高德接口 HTTP ${response.status}`)
-  const data = await response.json()
-  if (data.status !== '1') throw new AmapError(`高德返回错误：${data.info || '未知错误'}`, data.info)
-  const first = data.geocodes?.[0]
-  if (!first?.location) return null
-  const [lngText, latText] = String(first.location).split(',')
-  const gcjLat = Number(latText)
-  const gcjLng = Number(lngText)
-  if (!Number.isFinite(gcjLat) || !Number.isFinite(gcjLng)) return null
-  const [lat, lng] = gcj02ToWgs84(gcjLat, gcjLng)
-  return {
-    lat: Number(lat.toFixed(6)),
-    lng: Number(lng.toFixed(6)),
-    formatted: first.formatted_address || address,
-    level: first.level || '',
+
+  let lastError = null
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(15000) })
+      if (!response.ok) throw new AmapError(`高德接口 HTTP ${response.status}`)
+      const data = await response.json()
+      if (data.status !== '1') throw new AmapError(`高德返回错误：${data.info || '未知错误'}`, data.info)
+      const first = data.geocodes?.[0]
+      if (!first?.location) return null
+      const [lngText, latText] = String(first.location).split(',')
+      const gcjLat = Number(latText)
+      const gcjLng = Number(lngText)
+      if (!Number.isFinite(gcjLat) || !Number.isFinite(gcjLng)) return null
+      const [lat, lng] = gcj02ToWgs84(gcjLat, gcjLng)
+      return {
+        lat: Number(lat.toFixed(6)),
+        lng: Number(lng.toFixed(6)),
+        formatted: first.formatted_address || address,
+        level: first.level || '',
+      }
+    } catch (error) {
+      lastError = error
+      // 高德偶发限流/网络抖动，重试两次再放弃
+      if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 800 * (attempt + 1)))
+    }
   }
+  throw lastError
 }
 
 export function haversine(a, b) {
