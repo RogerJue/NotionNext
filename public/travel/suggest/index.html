@@ -223,10 +223,16 @@
       var submit = $('submit');
       var authorized = false;
       var sessionPassword = '';
+      var submitting = false;
 
       function show(kind, text) {
         msg.className = 'msg ' + kind;
         msg.textContent = text;
+      }
+
+      function resetPlaceFields() {
+        ['name', 'note', 'address', 'time', 'website'].forEach(function (id) { $(id).value = ''; });
+        $('type').value = '景点';
       }
 
       function setAuthState(on, remembered) {
@@ -358,8 +364,16 @@
       });
       $('logout').addEventListener('click', logout);
 
+      form.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter') return;
+        var tag = (event.target.tagName || '').toLowerCase();
+        if (tag === 'textarea' || tag === 'button') return;
+        event.preventDefault();
+      });
+
       form.addEventListener('submit', function (event) {
         event.preventDefault();
+        if (submitting) return;
         var isNewDay = daySelect.value === '__new__';
         var password = $('password').value.trim() || sessionPassword;
         var payload = {
@@ -379,6 +393,7 @@
         if (isNewDay && !payload.newDay.date) { show('err', '先选新增的日期'); return; }
         if (!isNewDay && !payload.dayId) { show('err', '先选加到哪一天'); return; }
 
+        submitting = true;
         submit.disabled = true;
         submit.textContent = '提交中…';
         fetch('/api/travel/suggest', {
@@ -395,14 +410,15 @@
             }
             if (!result.data.ok) throw new Error(result.data.error || ('提交失败（' + result.status + '）'));
             var warning = result.data.warning ? '（' + result.data.warning + '）' : '';
-            form.reset();
-            newDayBox.hidden = true;
-            show('ok', '收到了。发起人确认后，它会出现在行程里。' + warning);
+            resetPlaceFields();
+            if (!isNewDay) newDayBox.hidden = true;
+            show('ok', '收到了。发起人确认后，它会出现在行程里。' + (isNewDay ? '这一天也会进入待审核。' : '') + warning);
           })
           .catch(function (error) {
             show('err', error.message);
           })
           .finally(function () {
+            submitting = false;
             submit.disabled = false;
             submit.textContent = '提交给发起人确认';
           });
