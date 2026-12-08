@@ -3,7 +3,7 @@ import {
   notionRequest,
   clientIp,
   rateLimit,
-  safeEqual,
+  editAuthorized,
   sendJson,
   parseMapUrl
 } from '@/lib/travel-edit'
@@ -59,8 +59,8 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: '只支持 POST' })
 
   const editConfig = getEditConfig()
-  if (!editConfig) return sendJson(res, 503, { ok: false, error: '主人还没有配置访客提交' })
-  if (!editConfig.password) return sendJson(res, 503, { ok: false, error: '主人还没有设置编辑密码' })
+  if (!editConfig) return sendJson(res, 503, { ok: false, error: '发起人还没有配置访客提交' })
+  if (!editConfig.password) return sendJson(res, 503, { ok: false, error: '发起人还没有设置编辑密码' })
 
   const ip = clientIp(req)
   if (!rateLimit(`suggest:${ip}`, 10, 10 * 60 * 1000)) {
@@ -70,7 +70,7 @@ export default async function handler(req, res) {
   const body = req.body || {}
   if (body.website) return sendJson(res, 200, { ok: true }) // 蜜罐：假装成功
 
-  if (!safeEqual(body.password, editConfig.password)) {
+  if (!editAuthorized(req, editConfig, body.password)) {
     return sendJson(res, 401, { ok: false, error: '编辑密码不对' })
   }
 
@@ -98,7 +98,7 @@ export default async function handler(req, res) {
   const mapInfo = parseMapUrl(rawAddress)
   const warnings = []
   if (/^https?:\/\//iu.test(rawAddress) && !mapInfo) {
-    warnings.push('链接里没找到坐标，主人需要手动补坐标')
+    warnings.push('链接里没找到坐标，发起人需要手动补坐标')
   }
 
   try {
@@ -157,10 +157,10 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error('[travel-edit] suggest failed:', error.status || '', error.message)
     if (error.status === 401 || error.status === 404) {
-      return sendJson(res, 502, { ok: false, error: 'Notion 配置失效了，联系主人' })
+      return sendJson(res, 502, { ok: false, error: '提交暂时不可用，请联系发起人' })
     }
     if (error.status === 400) {
-      return sendJson(res, 502, { ok: false, error: 'Notion 拒绝了这次提交，联系主人' })
+      return sendJson(res, 502, { ok: false, error: 'Notion 拒绝了这次提交，请联系发起人' })
     }
     return sendJson(res, 502, { ok: false, error: '提交失败，稍后再试' })
   }

@@ -1,4 +1,4 @@
-import { getEditConfig, notionRequest, safeEqual, sendJson } from '@/lib/travel-edit'
+import { getEditConfig, notionRequest, editAuthorized, sendJson } from '@/lib/travel-edit'
 
 function plain(rich) {
   if (!Array.isArray(rich)) return ''
@@ -9,11 +9,11 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return sendJson(res, 405, { ok: false, error: '只支持 GET' })
 
   const config = getEditConfig()
-  if (!config) return sendJson(res, 503, { ok: false, error: '主人还没有配置访客提交（TRAVEL_EDIT_CONFIG）' })
-  if (!config.password) return sendJson(res, 503, { ok: false, error: '主人还没有设置编辑密码' })
+  if (!config) return sendJson(res, 503, { ok: false, error: '发起人还没有配置访客提交（TRAVEL_EDIT_CONFIG）' })
+  if (!config.password) return sendJson(res, 503, { ok: false, error: '发起人还没有设置编辑密码' })
 
   const password = req.headers['x-travel-password']
-  if (!safeEqual(password, config.password)) {
+  if (!editAuthorized(req, config, password)) {
     return sendJson(res, 401, { ok: false, error: '编辑密码不对' })
   }
 

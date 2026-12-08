@@ -50,6 +50,16 @@
     }
     .hint { font-size: 10.5px; color: var(--ink-3); margin: -6px 0 14px; line-height: 1.7; }
     .hp { position: absolute; left: -9999px; opacity: 0; height: 0; overflow: hidden; }
+    .remember { display: flex; align-items: flex-start; gap: 8px; margin: -6px 0 14px; }
+    .remember input { width: auto; margin: 4px 0 0; accent-color: var(--accent); }
+    .remember span { font-size: 11.5px; line-height: 1.7; color: var(--ink-3); }
+    .auth-state {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin: -2px 0 14px; padding: 10px 12px; border-radius: 11px;
+      background: rgba(44, 106, 104, 0.08); color: #2c6a68; font-size: 11.5px;
+    }
+    .auth-state[hidden] { display: none; }
+    .auth-state .link { background: none; border: 0; color: var(--accent); font: inherit; padding: 0; width: auto; }
     button {
       width: 100%; padding: 14px; border: 0; border-radius: 13px;
       background: var(--ink); color: var(--paper); font-size: 15px; letter-spacing: 0.08em;
@@ -61,6 +71,28 @@
     .back { display: inline-block; margin-top: 22px; color: var(--ink-3); font-size: 12px; text-decoration: none; }
     .back:hover { color: var(--accent); }
     .note { margin-top: 18px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 14px; color: var(--ink-3); font-size: 11.5px; line-height: 1.9; }
+
+    .sheet { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; }
+    .sheet[hidden] { display: none; }
+    .sheet__backdrop { position: absolute; inset: 0; background: rgba(20, 16, 12, 0.38); }
+    .sheet__panel {
+      position: relative; width: 100%; max-width: 520px; margin: 0 auto;
+      background: var(--paper-2); border-radius: 22px 22px 0 0;
+      padding: 20px 18px calc(env(safe-area-inset-bottom) + 18px);
+      box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.12);
+    }
+    .sheet__title { font: 600 18px/1.4 var(--serif); margin: 0 0 6px; }
+    .sheet__sub { font-size: 11.5px; color: var(--ink-3); margin: 0 0 14px; }
+    .sheet__opt {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; margin-bottom: 8px; border: 1px solid var(--line);
+      border-radius: 13px; background: #fff; color: var(--ink); text-decoration: none; font-size: 14px;
+    }
+    .sheet__opt em { font-style: normal; font-size: 11px; color: var(--ink-3); }
+    .sheet__cancel {
+      width: 100%; margin-top: 4px; padding: 10px; background: transparent;
+      color: var(--ink-3); font-size: 12px; letter-spacing: 0.02em;
+    }
     @media (max-width: 360px) { .two { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -68,13 +100,21 @@
   <div class="wrap">
     <div class="kicker">TRAVEL LOG · 一起补全</div>
     <h1>添加一个地点</h1>
-    <p class="sub">填完提交，主人审核后才会出现在行程里。不需要注册，只需要这次旅行的编辑密码。</p>
+    <p class="sub">填完提交，发起人确认后才会出现在行程里。不需要注册，只需要这次旅行的编辑密码。</p>
 
     <form id="form" autocomplete="off">
       <label>
-        <span>编辑密码 *</span>
-        <input id="password" type="password" required autocomplete="current-password" placeholder="向主人要；填完会自动加载日期">
+        <span>编辑密码</span>
+        <input id="password" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="向发起人要；填完自动加载日期">
       </label>
+      <label class="remember">
+        <input id="remember" type="checkbox" checked>
+        <span>在这台设备上记住 7 天，下次打开不用再输</span>
+      </label>
+      <div id="authState" class="auth-state" hidden>
+        <span id="authText">已记住这台设备</span>
+        <button id="logout" class="link" type="button">退出</button>
+      </div>
 
       <label>
         <span>加到哪一天 *</span>
@@ -133,14 +173,14 @@
         <span>地址 / 地图链接</span>
         <div class="field-row">
           <input id="address" type="text" maxlength="300" placeholder="地址，或粘贴高德/Google/Apple 地图链接">
-          <a id="openMap" class="mini" href="https://uri.amap.com/" target="_blank" rel="noopener">打开地图</a>
+          <button id="openMap" class="mini" type="button">打开地图</button>
         </div>
       </div>
-      <p class="hint">可以直接粘贴地图链接，能自动提取坐标；链接里没有坐标也能提交，主人再补。</p>
+      <p class="hint">可以直接粘贴地图链接，能自动提取坐标；链接里没有坐标也能提交，发起人再补。</p>
 
       <label>
         <span>你的名字（可选）</span>
-        <input id="submitter" type="text" maxlength="30" placeholder="方便主人知道是谁推荐的">
+        <input id="submitter" type="text" maxlength="30" placeholder="方便发起人知道是谁推荐的">
       </label>
 
       <label class="hp" aria-hidden="true">
@@ -148,13 +188,26 @@
         <input id="website" type="text" tabindex="-1" autocomplete="off">
       </label>
 
-      <p class="hint">提交后会进入 Notion 的「待审核」，主人改成「已发布」并同步后，才会出现在公开行程里。</p>
-      <button id="submit" type="submit">提交给主人审核</button>
+      <p class="hint">提交后会进入 Notion 的「待审核」，发起人确认后才会出现在公开行程里。</p>
+      <button id="submit" type="submit">提交给发起人确认</button>
       <div id="msg" class="msg" role="status"></div>
     </form>
 
-    <p class="note">隐私说明：这里只提交地点信息，不会公开你的名字（除非你填）；密码只用于这次提交，不要在别的网站复用。</p>
+    <p class="note">隐私说明：这里只提交地点信息，不会公开你的名字（除非你填）；密码只用于这次旅行，不要在别的网站复用。</p>
     <a class="back" href="/travel">← 回到旅行页</a>
+  </div>
+
+  <div id="mapSheet" class="sheet" hidden>
+    <div class="sheet__backdrop" data-close="1"></div>
+    <div class="sheet__panel" role="dialog" aria-modal="true" aria-label="选择地图">
+      <p class="sheet__title">用哪个地图打开？</p>
+      <p class="sheet__sub" id="mapQuery"></p>
+      <a id="mapApple" class="sheet__opt" href="#" target="_blank" rel="noopener">苹果地图 <em>iPhone 自带</em></a>
+      <a id="mapAmap" class="sheet__opt" href="#" target="_blank" rel="noopener">高德地图 <em>国内地点更准</em></a>
+      <a id="mapGoogle" class="sheet__opt" href="#" target="_blank" rel="noopener">Google 地图 <em>海外 / 已安装时</em></a>
+      <a id="mapOriginal" class="sheet__opt" href="#" target="_blank" rel="noopener" hidden>打开原链接 <em>你粘贴的那个</em></a>
+      <button class="sheet__cancel" type="button" data-close="1">取消</button>
+    </div>
   </div>
 
   <script>
@@ -168,10 +221,34 @@
       var form = $('form');
       var msg = $('msg');
       var submit = $('submit');
+      var authorized = false;
+      var sessionPassword = '';
 
       function show(kind, text) {
         msg.className = 'msg ' + kind;
         msg.textContent = text;
+      }
+
+      function setAuthState(on, remembered) {
+        authorized = !!on;
+        $('authState').hidden = !on;
+        if (on) {
+          $('authText').textContent = remembered ? '已记住这台设备（7 天）' : '密码已验证（本页有效）';
+          $('password').placeholder = '已记住，可留空';
+        } else {
+          $('password').placeholder = '向发起人要；填完自动加载日期';
+        }
+      }
+
+      function fillDays(days) {
+        daySelect.innerHTML = days.map(function (day) {
+          var label = (day.date || '') + (day.city ? ' · ' + day.city : '') + (day.title ? ' · ' + day.title : '');
+          return '<option value="' + day.id + '">' + label.replace(/[<>&]/g, '') + '</option>';
+        }).join('') + '<option value="__new__">＋ 新增一个日期…</option>';
+        if (!days.length) {
+          daySelect.value = '__new__';
+          toggleNewDay();
+        }
       }
 
       function toggleNewDay() {
@@ -180,67 +257,113 @@
         if (isNew) setTimeout(function () { newDate.focus(); }, 30);
       }
 
-      function loadDays() {
-        var password = $('password').value;
-        if (!password) {
-          daySelect.innerHTML = '<option value="">先填上面的编辑密码</option>';
-          newDayBox.hidden = true;
-          return Promise.resolve();
-        }
-        daySelect.innerHTML = '<option value="">正在加载日期…</option>';
-        return fetch('/api/travel/days', {
-          headers: { Accept: 'application/json', 'x-travel-password': password }
-        })
+      function loadDays(password, remembered) {
+        var headers = { Accept: 'application/json' };
+        if (password) headers['x-travel-password'] = password;
+        return fetch('/api/travel/days', { headers: headers })
           .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); })
           .then(function (result) {
+            if (result.status === 401) {
+              setAuthState(false);
+              daySelect.innerHTML = '<option value="">先填编辑密码</option>';
+              if (password) show('err', '编辑密码不对');
+              return;
+            }
             if (!result.data.ok) throw new Error(result.data.error || '日期读取失败');
             var days = Array.isArray(result.data.days) ? result.data.days : [];
-            daySelect.innerHTML = days.map(function (day) {
-              var label = (day.date || '') + (day.city ? ' · ' + day.city : '') + (day.title ? ' · ' + day.title : '');
-              return '<option value="' + day.id + '">' + label.replace(/[<>&]/g, '') + '</option>';
-            }).join('') + '<option value="__new__">＋ 新增一个日期…</option>';
-            if (!days.length) {
-              daySelect.value = '__new__';
-              toggleNewDay();
-            }
+            setAuthState(true, remembered === undefined ? !password : remembered);
+            fillDays(days);
           })
           .catch(function (error) {
             daySelect.innerHTML = '<option value="">加载失败</option>';
-            newDayBox.hidden = true;
             show('err', '日期加载失败：' + error.message);
           });
       }
 
-      $('password').addEventListener('change', loadDays);
-      daySelect.addEventListener('change', toggleNewDay);
+      function auth() {
+        var password = $('password').value.trim();
+        if (!password) return Promise.resolve();
+        return fetch('/api/travel/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: password, remember: $('remember').checked })
+        })
+          .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); })
+          .then(function (result) {
+            if (!result.data.ok) throw new Error(result.data.error || '密码验证失败');
+            sessionPassword = password;
+            show('ok', result.data.remembered ? '密码正确，已记住这台设备' : '密码正确（本页有效）');
+            return loadDays(password, remember.checked);
+          })
+          .catch(function (error) {
+            setAuthState(false);
+            sessionPassword = '';
+            show('err', error.message);
+          });
+      }
 
-      function mapUrl() {
+      function logout() {
+        fetch('/api/travel/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ logout: true })
+        }).finally(function () {
+          sessionPassword = '';
+          $('password').value = '';
+          setAuthState(false);
+          daySelect.innerHTML = '<option value="">先填编辑密码</option>';
+          show('ok', '已退出记住，下次需要重新输入密码');
+        });
+      }
+
+      function mapQueryText() {
         var address = $('address').value.trim();
-        if (/^https?:\/\//i.test(address)) return address;
-        var keyword = address || $('name').value.trim();
-        if (!keyword) return '';
+        var name = $('name').value.trim();
         var selected = daySelect.options[daySelect.selectedIndex];
         var city = newCity.value.trim() || (selected && selected.value !== '__new__' ? (selected.textContent.split(' · ')[1] || '') : '');
-        return 'https://uri.amap.com/search?keyword=' + encodeURIComponent(keyword) + (city ? '&city=' + encodeURIComponent(city) : '');
+        var base = /^https?:\/\//i.test(address) ? (name || address) : (address || name);
+        return { text: (base + (city ? ' ' + city : '')).trim(), city: city, address: address };
       }
 
-      function updateMapLink() {
-        $('openMap').href = mapUrl() || 'https://uri.amap.com/';
+      function openMapSheet() {
+        var info = mapQueryText();
+        if (!info.text) { show('err', '先填地址或地点名称'); return; }
+        var q = encodeURIComponent(info.text);
+        var city = info.city ? '&city=' + encodeURIComponent(info.city) : '';
+        $('mapQuery').textContent = info.text;
+        $('mapApple').href = 'https://maps.apple.com/?q=' + q;
+        $('mapAmap').href = 'https://uri.amap.com/search?keyword=' + q + city;
+        $('mapGoogle').href = 'https://www.google.com/maps/search/?api=1&query=' + q;
+        if (/^https?:\/\//i.test(info.address)) {
+          $('mapOriginal').href = info.address;
+          $('mapOriginal').hidden = false;
+        } else {
+          $('mapOriginal').hidden = true;
+          $('mapOriginal').href = '#';
+        }
+        $('mapSheet').hidden = false;
       }
 
-      $('openMap').addEventListener('click', function (event) {
-        if (!mapUrl()) { event.preventDefault(); show('err', '先填地址或地点名称'); }
+      function closeMapSheet() {
+        $('mapSheet').hidden = true;
+      }
+
+      $('password').addEventListener('change', auth);
+      daySelect.addEventListener('change', toggleNewDay);
+      $('openMap').addEventListener('click', openMapSheet);
+      $('mapSheet').addEventListener('click', function (event) {
+        if (event.target.dataset.close) closeMapSheet();
+        var option = event.target.closest ? event.target.closest('.sheet__opt') : null;
+        if (option) setTimeout(closeMapSheet, 300);
       });
-
-      ['address', 'name', 'newCity'].forEach(function (id) { $(id).addEventListener('input', updateMapLink); });
-      daySelect.addEventListener('change', updateMapLink);
-      updateMapLink();
+      $('logout').addEventListener('click', logout);
 
       form.addEventListener('submit', function (event) {
         event.preventDefault();
         var isNewDay = daySelect.value === '__new__';
+        var password = $('password').value.trim() || sessionPassword;
         var payload = {
-          password: $('password').value,
+          password: password,
           dayId: isNewDay ? '' : daySelect.value,
           newDay: isNewDay ? { date: newDate.value, city: newCity.value.trim(), title: newTitle.value.trim() } : null,
           time: $('time').value.trim(),
@@ -252,7 +375,7 @@
           website: $('website').value
         };
         if (!payload.name) { show('err', '先填地点名称'); return; }
-        if (!payload.password) { show('err', '先填编辑密码'); return; }
+        if (!authorized && !password) { show('err', '先填编辑密码'); return; }
         if (isNewDay && !payload.newDay.date) { show('err', '先选新增的日期'); return; }
         if (!isNewDay && !payload.dayId) { show('err', '先选加到哪一天'); return; }
 
@@ -265,22 +388,29 @@
         })
           .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); })
           .then(function (result) {
+            if (result.status === 401) {
+              setAuthState(false);
+              sessionPassword = '';
+              throw new Error('密码已过期，请重新输入');
+            }
             if (!result.data.ok) throw new Error(result.data.error || ('提交失败（' + result.status + '）'));
             var warning = result.data.warning ? '（' + result.data.warning + '）' : '';
             form.reset();
             newDayBox.hidden = true;
-            show('ok', '收到了。主人审核通过后，它会出现在行程里。' + warning);
+            show('ok', '收到了。发起人确认后，它会出现在行程里。' + warning);
           })
           .catch(function (error) {
             show('err', error.message);
           })
           .finally(function () {
             submit.disabled = false;
-            submit.textContent = '提交给主人审核';
+            submit.textContent = '提交给发起人确认';
           });
       });
 
+      // 有 cookie 时直接加载；没有就显示密码输入
       loadDays();
+      setAuthState(false);
     })();
   </script>
 </body>
