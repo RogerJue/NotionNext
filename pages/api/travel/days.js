@@ -34,6 +34,10 @@ export default async function handler(req, res) {
     }
 
     const days = (data.results || [])
+      .filter(page => {
+        const status = page.properties?.['状态']?.select?.name
+        return status !== '待审核' && status !== '已拒绝'
+      })
       .map(page => ({
         id: page.id,
         date: page.properties?.['日期']?.date?.start || '',

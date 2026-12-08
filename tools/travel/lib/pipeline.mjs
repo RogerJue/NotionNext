@@ -71,6 +71,10 @@ async function readDays(client, ids, tripPageId, warnings) {
     const relations = readRelation(page, '所属旅行')
     return relations.length === 0 || relations.includes(tripPageId)
   })
+  pages = pages.filter(page => {
+    const status = readSelect(page, '状态')
+    return status !== '待审核' && status !== '已拒绝'
+  })
   if (!pages.length) throw new Error('「旅行 · 每日」里没有挂到这个行程的日期')
   const days = pages.map((page, index) => ({
     id: page.id,
@@ -668,8 +672,29 @@ async function hashDir(dir) {
   return hash.digest('hex')
 }
 
+async function coordsSummary(distDir, data) {
+  let trip = data
+  if (!trip) {
+    try {
+      const raw = await fs.readFile(path.join(distDir, 'assets/js/data.js'), 'utf8')
+      trip = JSON.parse(raw.match(/window\.TRIP = ([\s\S]*);/u)[1])
+    } catch {
+      return null
+    }
+  }
+  const spots = (trip?.days || []).flatMap(day => day.spots || [])
+  return {
+    total: spots.length,
+    withCoords: spots.filter(spot => typeof spot.lat === 'number' && typeof spot.lng === 'number').length,
+  }
+}
+
 export async function publish({ distDir, settings, dataDir, log, data }) {
   const target = path.join(settings.repoPath, ...settings.sitePath.split('/'))
+  const coords = await coordsSummary(distDir, data)
+  if (coords && coords.total > 0 && coords.withCoords === 0) {
+    throw new Error(`地理编码全部失败（${coords.total} 个地点都没有坐标），已阻止发布。请检查高德 Key / IP 白名单 / 额度，或在 Notion 里填「坐标」。`)
+  }
   const distHash = await hashDir(distDir)
   let targetHash = ''
   if (await exists(target)) {

@@ -250,6 +250,8 @@ export async function createWorkspace(client, { parentPageId, log = () => {} } =
       预算: { rich_text: {} },
       封面: { files: {} },
       排序: { number: { format: 'number' } },
+      状态: { select: { options: [{ name: '已发布', color: 'green' }, { name: '待审核', color: 'yellow' }, { name: '已拒绝', color: 'red' }] } },
+      提交人: { rich_text: {} },
     },
   })
   log(`已创建「旅行 · 每日」`)
