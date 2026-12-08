@@ -2,7 +2,8 @@ name: Travel sync
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    # 每天 01:00 UTC = 09:00 北京时间；其余时间用 Actions → Run workflow 手动触发
+    - cron: '0 1 * * *'
   workflow_dispatch:
 
 permissions:
