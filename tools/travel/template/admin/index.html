@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f6f1e8">
+  <title>发布旅行页</title>
+  <style>
+    :root {
+      --paper: #f6f1e8;
+      --paper-2: #fffcf6;
+      --ink: #1e1b17;
+      --ink-2: #56504a;
+      --ink-3: #8d867a;
+      --line: rgba(30, 27, 23, 0.12);
+      --accent: #b8442a;
+      --green: #2c6a68;
+      --serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--paper); color: var(--ink);
+      font: 15px/1.7 var(--sans); -webkit-font-smoothing: antialiased;
+      padding: calc(env(safe-area-inset-top) + 32px) 20px calc(env(safe-area-inset-bottom) + 40px);
+    }
+    .wrap { max-width: 480px; margin: 0 auto; }
+    .kicker { font-size: 10px; letter-spacing: 0.22em; color: var(--accent); text-transform: uppercase; }
+    h1 { font: 600 31px/1.35 var(--serif); letter-spacing: 0.04em; margin: 10px 0 8px; }
+    .sub { color: var(--ink-2); font-size: 13.5px; line-height: 1.8; margin: 0 0 24px; }
+    .card { background: var(--paper-2); border: 1px solid var(--line); border-radius: 20px; padding: 20px 18px; }
+    label { display: block; margin-bottom: 14px; }
+    label > span { display: block; font-size: 11px; letter-spacing: 0.1em; color: var(--ink-3); margin-bottom: 6px; }
+    input {
+      width: 100%; padding: 12px; border-radius: 11px; border: 1px solid var(--line);
+      background: #fff; color: var(--ink); font: inherit; font-size: 14px; outline: none;
+    }
+    input:focus { border-color: rgba(184, 68, 42, 0.55); }
+    button {
+      width: 100%; padding: 14px; border: 0; border-radius: 13px;
+      background: var(--ink); color: var(--paper); font-size: 15px; letter-spacing: 0.06em;
+    }
+    button:disabled { opacity: 0.5; }
+    .msg { margin-top: 14px; font-size: 13px; line-height: 1.8; border-radius: 12px; padding: 12px 14px; display: none; }
+    .msg.ok { display: block; background: rgba(44, 106, 104, 0.1); color: var(--green); }
+    .msg.err { display: block; background: rgba(184, 68, 42, 0.09); color: var(--accent); }
+    .status { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; display: none; }
+    .status.is-on { display: block; }
+    .status__row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--ink-2); padding: 4px 0; }
+    .status__row b { font-weight: 500; color: var(--ink); }
+    .status__row a { color: var(--accent); text-decoration: none; }
+    .hint { margin-top: 18px; font-size: 11px; line-height: 1.9; color: var(--ink-3); }
+    .back { display: inline-block; margin-top: 22px; color: var(--ink-3); font-size: 12px; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="kicker">TRAVEL LOG · 发布台</div>
+    <h1>立即同步并发布</h1>
+    <p class="sub">手机点一下，让 GitHub 去读 Notion、重新生成页面。电脑不用开，也不用装 GitHub App。</p>
+
+    <div class="card">
+      <label>
+        <span>管理密码</span>
+        <input id="password" type="password" autocomplete="current-password" placeholder="TRAVEL_ADMIN_CONFIG 里的 password">
+      </label>
+      <button id="trigger" type="button">立即同步并发布</button>
+      <div id="msg" class="msg" role="status"></div>
+
+      <div id="status" class="status">
+        <div class="status__row"><span>最近一次</span><b id="run-state">—</b></div>
+        <div class="status__row"><span>时间</span><span id="run-time">—</span></div>
+        <div class="status__row"><span>详情</span><a id="run-link" href="#" target="_blank" rel="noopener">打开运行页 ↗</a></div>
+      </div>
+    </div>
+
+    <p class="hint">
+      触发后：GitHub 构建约 1–3 分钟，Vercel 再 3–7 分钟。状态会自动刷新；失败时点「打开运行页」看日志。
+      Token 只存在 Vercel 环境变量里，这个页面拿不到。
+    </p>
+    <a class="back" href="/travel">← 回到旅行页</a>
+  </div>
+
+  <script>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var passwordEl = $('password');
+      var trigger = $('trigger');
+      var msg = $('msg');
+      var statusBox = $('status');
+      var runState = $('run-state');
+      var runTime = $('run-time');
+      var runLink = $('run-link');
+      var password = '';
+      var pollTimer = null;
+
+      function show(kind, text) {
+        msg.className = 'msg ' + kind;
+        msg.textContent = text;
+      }
+
+      function label(run) {
+        if (!run) return '还没有运行记录';
+        if (run.status === 'queued' || run.status === 'requested' || run.status === 'waiting' || run.status === 'pending') return '排队中…';
+        if (run.status === 'in_progress') return '正在构建…';
+        if (run.status === 'completed') {
+          if (run.conclusion === 'success') return '构建成功（Vercel 部署中）';
+          if (run.conclusion === 'cancelled') return '已取消';
+          return '失败：' + (run.conclusion || 'unknown');
+        }
+        return run.status;
+      }
+
+      function renderRun(run) {
+        statusBox.classList.add('is-on');
+        runState.textContent = label(run);
+        if (run) {
+          var date = new Date(run.createdAt);
+          runTime.textContent = isNaN(date.getTime()) ? '—' : date.toLocaleString('zh-CN', { hour12: false });
+          runLink.href = run.url;
+        } else {
+          runTime.textContent = '—';
+        }
+      }
+
+      function loadStatus() {
+        if (!password) return Promise.resolve(null);
+        return fetch('/api/travel/status', {
+          headers: { Accept: 'application/json', 'x-admin-password': password }
+        })
+          .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); })
+          .then(function (result) {
+            if (!result.data.ok) throw new Error(result.data.error || '状态读取失败');
+            renderRun(result.data.run);
+            return result.data.run;
+          });
+      }
+
+      function poll(until) {
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(function () {
+          loadStatus().then(function (run) {
+            if (run && run.status === 'completed') {
+              clearInterval(pollTimer);
+              pollTimer = null;
+              if (run.conclusion === 'success') show('ok', '构建成功，Vercel 大约 3–7 分钟后上线。');
+              else show('err', '构建失败，点「打开运行页」看日志。');
+            }
+            if (Date.now() > until) {
+              clearInterval(pollTimer);
+              pollTimer = null;
+            }
+          }).catch(function () { /* 轮询失败忽略 */ });
+        }, 6000);
+      }
+
+      trigger.addEventListener('click', function () {
+        password = passwordEl.value.trim();
+        if (!password) { show('err', '先填管理密码'); return; }
+        trigger.disabled = true;
+        trigger.textContent = '触发中…';
+        show('ok', '正在通知 GitHub…');
+        fetch('/api/travel/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: password })
+        })
+          .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); })
+          .then(function (result) {
+            if (!result.data.ok) throw new Error(result.data.error || ('触发失败（' + result.status + '）'));
+            show('ok', result.data.message || '已触发');
+            setTimeout(function () { loadStatus().catch(function () {}); }, 2500);
+            poll(Date.now() + 5 * 60 * 1000);
+          })
+          .catch(function (error) {
+            show('err', error.message);
+          })
+          .finally(function () {
+            trigger.disabled = false;
+            trigger.textContent = '立即同步并发布';
+          });
+      });
+
+      passwordEl.addEventListener('change', function () {
+        password = passwordEl.value.trim();
+        loadStatus().catch(function (error) { show('err', error.message); });
+      });
+    })();
+  </script>
+</body>
+</html>

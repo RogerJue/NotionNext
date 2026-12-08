@@ -106,8 +106,9 @@ function travelAuth(req: NextRequest): NextResponse | null {
   const pass = process.env.TRAVEL_BASIC_PASS
   if (!user || !pass) return null
   if (!req.nextUrl.pathname.startsWith('/travel')) return null
-  // 提交页只受「编辑密码」保护，不再要求访问密码
+  // 提交页 / 发布台只受各自密码保护，不再要求访问密码
   if (req.nextUrl.pathname.startsWith('/travel/suggest')) return null
+  if (req.nextUrl.pathname.startsWith('/travel/admin')) return null
 
   const header = req.headers.get('authorization') || ''
   if (header.startsWith('Basic ')) {

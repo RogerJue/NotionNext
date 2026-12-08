@@ -549,6 +549,7 @@ const TEMPLATE_FILES = [
   'manifest.webmanifest',
   'sw.js',
   'suggest/index.html',
+  'admin/index.html',
   'assets/css/app.css',
   'assets/js/app.js',
   'assets/img/icon-180.png',
