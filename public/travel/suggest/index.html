@@ -39,6 +39,14 @@
     textarea { min-height: 76px; resize: vertical; }
     input:focus, select:focus, textarea:focus { border-color: rgba(184, 68, 42, 0.55); }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .new-day { border: 1px dashed var(--line); border-radius: 14px; padding: 14px 12px 2px; margin-bottom: 15px; }
+    .field-row { display: flex; gap: 8px; }
+    .field-row input { flex: 1; min-width: 0; }
+    .mini {
+      width: auto; flex: none; align-self: stretch; padding: 0 12px; border-radius: 11px;
+      background: var(--paper); color: var(--ink); border: 1px solid var(--line);
+      font-size: 12px; letter-spacing: 0.02em; white-space: nowrap;
+    }
     .hint { font-size: 10.5px; color: var(--ink-3); margin: -6px 0 14px; line-height: 1.7; }
     .hp { position: absolute; left: -9999px; opacity: 0; height: 0; overflow: hidden; }
     button {
@@ -74,6 +82,23 @@
         </select>
       </label>
 
+      <div id="newDay" class="new-day" hidden>
+        <div class="two">
+          <label>
+            <span>新日期 *</span>
+            <input id="newDate" type="date">
+          </label>
+          <label>
+            <span>城市</span>
+            <input id="newCity" type="text" maxlength="20" placeholder="大理 / 丽江">
+          </label>
+        </div>
+        <label>
+          <span>这一天的标题（可选）</span>
+          <input id="newTitle" type="text" maxlength="40" placeholder="比如：抵达大理">
+        </label>
+      </div>
+
       <div class="two">
         <label>
           <span>时间</span>
@@ -104,9 +129,13 @@
       </label>
 
       <label>
-        <span>地址（方便自动定位）</span>
-        <input id="address" type="text" maxlength="120" placeholder="云南省大理市喜洲镇…">
+        <span>地址 / 地图链接</span>
+        <div class="field-row">
+          <input id="address" type="text" maxlength="300" placeholder="地址，或粘贴高德/Google/Apple 地图链接">
+          <button id="openMap" class="mini" type="button">打开地图</button>
+        </div>
       </label>
+      <p class="hint">可以直接粘贴地图链接，能自动提取坐标；链接里没有坐标也能提交，主人再补。</p>
 
       <label>
         <span>你的名字（可选）</span>
@@ -131,6 +160,10 @@
     (function () {
       var $ = function (id) { return document.getElementById(id); };
       var daySelect = $('day');
+      var newDayBox = $('newDay');
+      var newDate = $('newDate');
+      var newCity = $('newCity');
+      var newTitle = $('newTitle');
       var form = $('form');
       var msg = $('msg');
       var submit = $('submit');
@@ -140,10 +173,17 @@
         msg.textContent = text;
       }
 
+      function toggleNewDay() {
+        var isNew = daySelect.value === '__new__';
+        newDayBox.hidden = !isNew;
+        if (isNew) setTimeout(function () { newDate.focus(); }, 30);
+      }
+
       function loadDays() {
         var password = $('password').value;
         if (!password) {
           daySelect.innerHTML = '<option value="">先填上面的编辑密码</option>';
+          newDayBox.hidden = true;
           return Promise.resolve();
         }
         daySelect.innerHTML = '<option value="">正在加载日期…</option>';
@@ -152,27 +192,48 @@
         })
           .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); })
           .then(function (result) {
-            if (!result.data.ok || !Array.isArray(result.data.days) || !result.data.days.length) {
-              throw new Error(result.data.error || '没有可用的日期');
-            }
-            daySelect.innerHTML = result.data.days.map(function (day) {
+            if (!result.data.ok) throw new Error(result.data.error || '日期读取失败');
+            var days = Array.isArray(result.data.days) ? result.data.days : [];
+            daySelect.innerHTML = days.map(function (day) {
               var label = (day.date || '') + (day.city ? ' · ' + day.city : '') + (day.title ? ' · ' + day.title : '');
               return '<option value="' + day.id + '">' + label.replace(/[<>&]/g, '') + '</option>';
-            }).join('');
+            }).join('') + '<option value="__new__">＋ 新增一个日期…</option>';
+            if (!days.length) {
+              daySelect.value = '__new__';
+              toggleNewDay();
+            }
           })
           .catch(function (error) {
             daySelect.innerHTML = '<option value="">加载失败</option>';
+            newDayBox.hidden = true;
             show('err', '日期加载失败：' + error.message);
           });
       }
 
       $('password').addEventListener('change', loadDays);
+      daySelect.addEventListener('change', toggleNewDay);
+
+      $('openMap').addEventListener('click', function () {
+        var address = $('address').value.trim();
+        if (/^https?:\/\//i.test(address)) {
+          window.open(address, '_blank', 'noopener');
+          return;
+        }
+        var keyword = address || $('name').value.trim();
+        if (!keyword) { show('err', '先填地址或地点名称'); return; }
+        var selected = daySelect.options[daySelect.selectedIndex];
+        var city = newCity.value.trim() || (selected && selected.value !== '__new__' ? (selected.textContent.split(' · ')[1] || '') : '');
+        var url = 'https://uri.amap.com/search?keyword=' + encodeURIComponent(keyword) + (city ? '&city=' + encodeURIComponent(city) : '');
+        window.open(url, '_blank', 'noopener');
+      });
 
       form.addEventListener('submit', function (event) {
         event.preventDefault();
+        var isNewDay = daySelect.value === '__new__';
         var payload = {
           password: $('password').value,
-          dayId: daySelect.value,
+          dayId: isNewDay ? '' : daySelect.value,
+          newDay: isNewDay ? { date: newDate.value, city: newCity.value.trim(), title: newTitle.value.trim() } : null,
           time: $('time').value.trim(),
           type: $('type').value,
           name: $('name').value.trim(),
@@ -183,7 +244,8 @@
         };
         if (!payload.name) { show('err', '先填地点名称'); return; }
         if (!payload.password) { show('err', '先填编辑密码'); return; }
-        if (!payload.dayId) { show('err', '日期还没加载，先确认上面的密码'); loadDays(); return; }
+        if (isNewDay && !payload.newDay.date) { show('err', '先选新增的日期'); return; }
+        if (!isNewDay && !payload.dayId) { show('err', '先选加到哪一天'); return; }
 
         submit.disabled = true;
         submit.textContent = '提交中…';
@@ -195,8 +257,10 @@
           .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); })
           .then(function (result) {
             if (!result.data.ok) throw new Error(result.data.error || ('提交失败（' + result.status + '）'));
+            var warning = result.data.warning ? '（' + result.data.warning + '）' : '';
             form.reset();
-            show('ok', '收到了。主人审核通过后，它会出现在行程里。');
+            newDayBox.hidden = true;
+            show('ok', '收到了。主人审核通过后，它会出现在行程里。' + warning);
           })
           .catch(function (error) {
             show('err', error.message);
