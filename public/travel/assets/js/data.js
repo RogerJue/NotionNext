@@ -1,4 +1,4 @@
-/* 由 Notion 生成 · build db480e1931 */
+/* 由 Notion 生成 · build 8ce8785eab */
 window.TRIP = {
   "meta": {
     "kicker": "TRAVEL LOG · 2027",
@@ -67,9 +67,7 @@ window.TRIP = {
           "tips": [
             "只想拍三塔可以只去倒影公园"
           ],
-          "stay": "1 小时",
-          "lat": 25.708661,
-          "lng": 100.1502
+          "stay": "1 小时"
         }
       ]
     },
@@ -95,9 +93,7 @@ window.TRIP = {
           "tips": [
             "租车前拍一张车身照片"
           ],
-          "stay": "1 小时",
-          "lat": 25.72177,
-          "lng": 100.192482
+          "stay": "1 小时"
         },
         {
           "id": "42e3ed7d-f6c3-812e-afee-c6585c70e504",
