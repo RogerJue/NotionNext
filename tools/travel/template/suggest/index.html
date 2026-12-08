@@ -43,6 +43,7 @@
     .field-row { display: flex; gap: 8px; }
     .field-row input { flex: 1; min-width: 0; }
     .mini {
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
       width: auto; flex: none; align-self: stretch; padding: 0 12px; border-radius: 11px;
       background: var(--paper); color: var(--ink); border: 1px solid var(--line);
       font-size: 12px; letter-spacing: 0.02em; white-space: nowrap;
@@ -132,7 +133,7 @@
         <span>地址 / 地图链接</span>
         <div class="field-row">
           <input id="address" type="text" maxlength="300" placeholder="地址，或粘贴高德/Google/Apple 地图链接">
-          <button id="openMap" class="mini" type="button">打开地图</button>
+          <a id="openMap" class="mini" href="https://uri.amap.com/" target="_blank" rel="noopener">打开地图</a>
         </div>
       </label>
       <p class="hint">可以直接粘贴地图链接，能自动提取坐标；链接里没有坐标也能提交，主人再补。</p>
@@ -213,19 +214,27 @@
       $('password').addEventListener('change', loadDays);
       daySelect.addEventListener('change', toggleNewDay);
 
-      $('openMap').addEventListener('click', function () {
+      function mapUrl() {
         var address = $('address').value.trim();
-        if (/^https?:\/\//i.test(address)) {
-          window.open(address, '_blank', 'noopener');
-          return;
-        }
+        if (/^https?:\/\//i.test(address)) return address;
         var keyword = address || $('name').value.trim();
-        if (!keyword) { show('err', '先填地址或地点名称'); return; }
+        if (!keyword) return '';
         var selected = daySelect.options[daySelect.selectedIndex];
         var city = newCity.value.trim() || (selected && selected.value !== '__new__' ? (selected.textContent.split(' · ')[1] || '') : '');
-        var url = 'https://uri.amap.com/search?keyword=' + encodeURIComponent(keyword) + (city ? '&city=' + encodeURIComponent(city) : '');
-        window.open(url, '_blank', 'noopener');
+        return 'https://uri.amap.com/search?keyword=' + encodeURIComponent(keyword) + (city ? '&city=' + encodeURIComponent(city) : '');
+      }
+
+      function updateMapLink() {
+        $('openMap').href = mapUrl() || 'https://uri.amap.com/';
+      }
+
+      $('openMap').addEventListener('click', function (event) {
+        if (!mapUrl()) { event.preventDefault(); show('err', '先填地址或地点名称'); }
       });
+
+      ['address', 'name', 'newCity'].forEach(function (id) { $(id).addEventListener('input', updateMapLink); });
+      daySelect.addEventListener('change', updateMapLink);
+      updateMapLink();
 
       form.addEventListener('submit', function (event) {
         event.preventDefault();
