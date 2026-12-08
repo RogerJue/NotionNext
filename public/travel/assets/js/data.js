@@ -1,4 +1,4 @@
-/* 由 Notion 生成 · build 4c5c010a20 */
+/* 由 Notion 生成 · build db480e1931 */
 window.TRIP = {
   "meta": {
     "kicker": "TRAVEL LOG · 2027",
@@ -213,15 +213,7 @@ window.TRIP = {
       ]
     }
   ],
-  "bookings": [
-    {
-      "kind": "flight",
-      "title": "去程航班",
-      "meta": "11/14 08:05 上海 → 12:05 大理",
-      "note": "示例",
-      "code": "11/14 08:05 上海 → 12:05 大理"
-    }
-  ],
+  "bookings": [],
   "checklist": [
     {
       "id": "c1",
@@ -240,18 +232,7 @@ window.TRIP = {
       "a": "提前一天别喝酒，上山慢走，氧气瓶山下买。"
     }
   ],
-  "budget": [
-    {
-      "label": "机票",
-      "amount": 1100,
-      "note": "往返"
-    },
-    {
-      "label": "住宿",
-      "amount": 800,
-      "note": "4 晚"
-    }
-  ],
+  "budget": [],
   "photos": [
     {
       "src": "assets/img/n/721be46f4f4386a5.jpg",
