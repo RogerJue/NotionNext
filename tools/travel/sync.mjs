@@ -98,8 +98,9 @@ async function main() {
     log('Notion 没有新改动，跳过')
     return
   }
-  if (!force && fingerprint.latest && Date.now() - Date.parse(fingerprint.latest) < 3 * 60000) {
-    log('Notion 刚改过（3 分钟内），等下一次再发布')
+  const manual = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch'
+  if (!force && !manual && fingerprint.latest && Date.now() - Date.parse(fingerprint.latest) < 3 * 60000) {
+    log('Notion 刚改过（3 分钟内），等下一次再发布；手动触发会跳过这个等待')
     return
   }
 
