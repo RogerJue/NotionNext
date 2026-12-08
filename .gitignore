@@ -74,3 +74,6 @@ webpack-internal:/
 
 # Local Cloudflare Worker route configuration
 /cloudflare/notion-image-proxy/wrangler.toml
+
+# travel sync build cache
+tools/travel/.build/

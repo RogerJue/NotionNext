@@ -9,7 +9,13 @@ import BLOG from './blog.config'
  */
 export const config = {
   // 这里设置白名单，防止静态资源被拦截
-  matcher: ['/((?!.*\\..*|_next|/sign-in|/auth).*)', '/', '/(api|trpc)(.*)']
+  matcher: [
+    '/travel',
+    '/travel/:path*',
+    '/((?!.*\\..*|_next|/sign-in|/auth).*)',
+    '/',
+    '/(api|trpc)(.*)'
+  ]
 }
 
 // 限制登录访问的路由
@@ -63,7 +69,7 @@ const noAuthMiddleware = async (req: NextRequest, ev: any) => {
 /**
  * 鉴权中间件
  */
-const authMiddleware = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+const baseMiddleware = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
   ? clerkMiddleware((auth, req) => {
       const { userId } = auth()
       // 处理 /dashboard 路由的登录保护
@@ -91,4 +97,43 @@ const authMiddleware = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
     })
   : noAuthMiddleware
 
-export default authMiddleware
+/**
+ * /travel 的可选访问密码（Basic Auth）。
+ * 不设置 TRAVEL_BASIC_USER / TRAVEL_BASIC_PASS 时完全不生效。
+ */
+function travelAuth(req: NextRequest): NextResponse | null {
+  const user = process.env.TRAVEL_BASIC_USER
+  const pass = process.env.TRAVEL_BASIC_PASS
+  if (!user || !pass) return null
+  if (!req.nextUrl.pathname.startsWith('/travel')) return null
+
+  const header = req.headers.get('authorization') || ''
+  if (header.startsWith('Basic ')) {
+    try {
+      const decoded = atob(header.slice(6))
+      const index = decoded.indexOf(':')
+      if (
+        index > 0 &&
+        decoded.slice(0, index) === user &&
+        decoded.slice(index + 1) === pass
+      ) {
+        return null
+      }
+    } catch {
+      // 解码失败按未授权处理
+    }
+  }
+
+  return new NextResponse('需要密码', {
+    status: 401,
+    headers: { 'WWW-Authenticate': 'Basic realm="travel", charset="UTF-8"' }
+  })
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export default function middleware(req: NextRequest, ev: any) {
+  const denied = travelAuth(req)
+  if (denied) return denied
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (baseMiddleware as any)(req, ev)
+}
