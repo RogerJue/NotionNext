@@ -12,6 +12,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
+import crypto from 'node:crypto'
 import { Notion } from './lib/notion.mjs'
 import { runSync } from './lib/pipeline.mjs'
 
@@ -35,12 +36,15 @@ function readConfig() {
   }
 }
 
-async function latestNotionEdit(settings) {
+async function notionFingerprint(settings) {
   const client = new Notion({ token: settings.notionToken, baseUrl: settings.notionBaseUrl })
   const ids = [settings.tripDbId, settings.dayDbId, settings.stopDbId, settings.journalDbId].filter(Boolean)
   const groups = await Promise.all(ids.map(id => client.queryAll(id)))
-  const times = groups.flat().map(page => Date.parse(page.last_edited_time || '')).filter(Number.isFinite)
-  return times.length ? new Date(Math.max(...times)).toISOString() : ''
+  const pages = groups.flat()
+  const stamps = pages.map(page => `${page.id}:${page.last_edited_time || ''}`).sort()
+  const hash = crypto.createHash('sha1').update(stamps.join('|')).digest('hex')
+  const times = pages.map(page => Date.parse(page.last_edited_time || '')).filter(Number.isFinite)
+  return { hash, latest: times.length ? new Date(Math.max(...times)).toISOString() : '' }
 }
 
 async function readState() {
@@ -83,14 +87,18 @@ async function main() {
     publishPrivate: config.publishPrivate === true,
   }
 
-  const latest = await latestNotionEdit(settings)
+  const fingerprint = await notionFingerprint(settings)
   const state = await readState()
 
-  if (!force && state.lastNotionEditAt && latest && Date.parse(latest) <= Date.parse(state.lastNotionEditAt)) {
+  if (!force && state.fingerprint && state.fingerprint === fingerprint.hash) {
     log('Notion 没有新改动，跳过')
     return
   }
-  if (!force && latest && Date.now() - Date.parse(latest) < 3 * 60000) {
+  if (!force && !state.fingerprint && state.lastNotionEditAt && fingerprint.latest && Date.parse(fingerprint.latest) <= Date.parse(state.lastNotionEditAt)) {
+    log('Notion 没有新改动，跳过')
+    return
+  }
+  if (!force && fingerprint.latest && Date.now() - Date.parse(fingerprint.latest) < 3 * 60000) {
     log('Notion 刚改过（3 分钟内），等下一次再发布')
     return
   }
@@ -114,7 +122,8 @@ async function main() {
   await fs.mkdir(path.dirname(TARGET), { recursive: true })
   await fs.cp(path.join(BUILD_DIR, 'site'), TARGET, { recursive: true })
   await fs.writeFile(STATE_FILE, JSON.stringify({
-    lastNotionEditAt: latest,
+    fingerprint: fingerprint.hash,
+    lastNotionEditAt: fingerprint.latest,
     buildId: result.buildId,
     title: result.data.meta.title,
     syncedAt: new Date().toISOString(),
