@@ -1,4 +1,4 @@
-/* 由 Notion 生成 · build 8ce8785eab */
+/* 由 Notion 生成 · build 4429954e81 */
 window.TRIP = {
   "meta": {
     "kicker": "TRAVEL LOG · 2027",
@@ -9,7 +9,7 @@ window.TRIP = {
     "cover": "assets/img/n/94a9712635f566ee.jpg",
     "coverAlt": "风花雪月",
     "region": "china",
-    "intro": "这是自动生成的示例。把这一行改成你自己的旅行，再按天填内容。",
+    "intro": "【测试】云端同步 2026-12-09",
     "stats": [
       {
         "value": "5",
@@ -67,7 +67,9 @@ window.TRIP = {
           "tips": [
             "只想拍三塔可以只去倒影公园"
           ],
-          "stay": "1 小时"
+          "stay": "1 小时",
+          "lat": 25.708661,
+          "lng": 100.1502
         }
       ]
     },
@@ -93,7 +95,9 @@ window.TRIP = {
           "tips": [
             "租车前拍一张车身照片"
           ],
-          "stay": "1 小时"
+          "stay": "1 小时",
+          "lat": 25.72177,
+          "lng": 100.192482
         },
         {
           "id": "42e3ed7d-f6c3-812e-afee-c6585c70e504",
