@@ -1,4 +1,4 @@
-/* 由 Notion 生成 · build db480e1931 */
+/* 由 Notion 生成 · build 4370b8b223 */
 window.TRIP = {
   "meta": {
     "kicker": "TRAVEL LOG · 2027",
@@ -12,11 +12,11 @@ window.TRIP = {
     "intro": "这是自动生成的示例。把这一行改成你自己的旅行，再按天填内容。",
     "stats": [
       {
-        "value": "5",
+        "value": "6",
         "label": "天"
       },
       {
-        "value": "2",
+        "value": "3",
         "label": "座城"
       },
       {
@@ -31,6 +31,19 @@ window.TRIP = {
     "source": "notion"
   },
   "days": [
+    {
+      "id": "4313ed7d-f6c3-81ef-898b-d104b4daaae0",
+      "date": "2027-01-01",
+      "city": "上海",
+      "area": "",
+      "title": "111",
+      "weather": "",
+      "photo": "",
+      "photoAlt": "上海",
+      "summary": "",
+      "budget": "",
+      "spots": []
+    },
     {
       "id": "42e3ed7d-f6c3-8110-b80f-e433aab5a3e1",
       "date": "2027-01-05",
