@@ -22,6 +22,21 @@
   <link rel="preload" as="image" href="assets/img/hero.jpg" fetchpriority="high">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="assets/css/app.css">
+<!-- travel-new-version-redirect -->
+<script>
+(function () {
+  if (location.hostname !== 'www.jujuword.com') return;
+  if (location.search.indexOf('legacy=1') !== -1) return;
+  var ctrl = new AbortController();
+  var timer = setTimeout(function () { ctrl.abort(); }, 1500);
+  fetch('https://travel.jujuword.com/api/health', { signal: ctrl.signal, cache: 'no-store' })
+    .then(function (res) {
+      clearTimeout(timer);
+      if (res.ok) location.replace('https://travel.jujuword.com/travel' + location.hash);
+    })
+    .catch(function () {});
+})();
+</script>
 </head>
 <body>
 

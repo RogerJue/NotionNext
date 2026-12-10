@@ -22,7 +22,22 @@
 
   <link rel="preload" as="image" href="assets/img/n/94a9712635f566ee.jpg" fetchpriority="high">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="assets/css/app.css?v=4370b8b223">
+  <link rel="stylesheet" href="assets/css/app.css?v=db480e1931">
+<!-- travel-new-version-redirect -->
+<script>
+(function () {
+  if (location.hostname !== 'www.jujuword.com') return;
+  if (location.search.indexOf('legacy=1') !== -1) return;
+  var ctrl = new AbortController();
+  var timer = setTimeout(function () { ctrl.abort(); }, 1500);
+  fetch('https://travel.jujuword.com/api/health', { signal: ctrl.signal, cache: 'no-store' })
+    .then(function (res) {
+      clearTimeout(timer);
+      if (res.ok) location.replace('https://travel.jujuword.com/travel' + location.hash);
+    })
+    .catch(function () {});
+})();
+</script>
 </head>
 <body>
 
@@ -191,7 +206,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/vendor/leaflet/leaflet.js"></script>
-<script src="assets/js/data.js?v=4370b8b223"></script>
-<script src="assets/js/app.js?v=4370b8b223"></script>
+<script src="assets/js/data.js?v=db480e1931"></script>
+<script src="assets/js/app.js?v=db480e1931"></script>
 </body>
 </html>
